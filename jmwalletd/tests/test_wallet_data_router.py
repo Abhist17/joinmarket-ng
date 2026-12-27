@@ -829,13 +829,20 @@ class TestTimelockAddress:
         mock_save_registry.assert_called_once()
         mock_registry.add_bond.assert_called_once()
 
-    def test_invalid_date_format(self, authed_client: tuple[TestClient, str]) -> None:
+    @pytest.mark.parametrize(
+        "lockdate",
+        ["invalid-date", "2030", "2030-13", "0000-01", "2019-12", "2100-01", f"{10**20}-01"],
+    )
+    def test_invalid_lockdate(self, authed_client: tuple[TestClient, str], lockdate: str) -> None:
         client, token = authed_client
+
         resp = client.get(
-            "/api/v1/wallet/test_wallet.jmdat/address/timelock/new/invalid-date",
+            f"/api/v1/wallet/test_wallet.jmdat/address/timelock/new/{lockdate}",
             headers=_auth_headers(token),
         )
+
         assert resp.status_code == 400
+        assert lockdate in resp.json()["message"]
 
 
 class TestSignMessage:
